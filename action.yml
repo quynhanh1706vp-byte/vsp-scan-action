@@ -1,0 +1,64 @@
+name: 'VSP Security Scan'
+description: 'Run VSP SOC Premium security scan and enforce gate policy'
+author: 'VSP Security'
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  vsp_url:
+    description: 'VSP Gateway URL (e.g. https://vsp.yourcompany.com)'
+    required: true
+  api_key:
+    description: 'VSP API Key (store in GitHub Secrets)'
+    required: true
+  src_path:
+    description: 'Source code path to scan'
+    required: false
+    default: '.'
+  profile:
+    description: 'Scan profile: FAST | PREMIUM | FULL_SOC'
+    required: false
+    default: 'FAST'
+  fail_on:
+    description: 'Fail pipeline when gate is: FAIL | WARN | never'
+    required: false
+    default: 'FAIL'
+  timeout_minutes:
+    description: 'Max wait time for scan (minutes)'
+    required: false
+    default: '30'
+  post_comment:
+    description: 'Post findings summary as PR comment'
+    required: false
+    default: 'true'
+
+outputs:
+  gate:
+    description: 'Gate result: PASS | WARN | FAIL'
+  grade:
+    description: 'Security grade: A-F'
+  score:
+    description: 'Security score 0-100'
+  total_findings:
+    description: 'Total findings count'
+  report_url:
+    description: 'URL to full HTML report'
+  run_id:
+    description: 'VSP Run ID (RID)'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: VSP Security Scan
+      shell: bash
+      run: python3 ${{ github.action_path }}/vsp_action.py
+      env:
+        VSP_URL:      ${{ inputs.vsp_url }}
+        VSP_API_KEY:  ${{ inputs.api_key }}
+        VSP_SRC:      ${{ inputs.src_path }}
+        VSP_PROFILE:  ${{ inputs.profile }}
+        VSP_FAIL_ON:  ${{ inputs.fail_on }}
+        VSP_TIMEOUT:  ${{ inputs.timeout_minutes }}
+        VSP_COMMENT:  ${{ inputs.post_comment }}
+        GITHUB_TOKEN: ${{ env.GITHUB_TOKEN }}

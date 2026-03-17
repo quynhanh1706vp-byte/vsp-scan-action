@@ -1,0 +1,48 @@
+# .github/workflows/vsp-scan.yml
+# Copy file này vào repo của bạn
+
+name: VSP Security Scan
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+    name: VSP Security Gate
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run VSP Security Scan
+        id: vsp
+        uses: your-org/vsp-scan-action@v1
+        with:
+          vsp_url:   ${{ secrets.VSP_URL }}
+          api_key:   ${{ secrets.VSP_API_KEY }}
+          src_path:  '.'
+          profile:   'FAST'
+          fail_on:   'FAIL'
+          post_comment: 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Print results
+        if: always()
+        run: |
+          echo "Gate:     ${{ steps.vsp.outputs.gate }}"
+          echo "Grade:    ${{ steps.vsp.outputs.grade }}"
+          echo "Score:    ${{ steps.vsp.outputs.score }}"
+          echo "Findings: ${{ steps.vsp.outputs.total_findings }}"
+          echo "Report:   ${{ steps.vsp.outputs.report_url }}"
+
+      - name: Upload VSP Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vsp-security-report
+          path: /tmp/vsp_summary.md
